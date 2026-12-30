@@ -17,6 +17,8 @@ type TableTennisBoardProps = {
   canUndo: MatchContextValue['canUndo'];
   undoBlockReason: MatchContextValue['undoBlockReason'];
   expedite: MatchContextValue['expedite'];
+  finalize: MatchContextValue['finalize'];
+  canFinalize: MatchContextValue['canFinalize'];
   completedGames?: CompletedGame[];
   onElapsedChange?: (elapsed: string) => void;
 };
@@ -24,10 +26,10 @@ type TableTennisBoardProps = {
 export default function TableTennisBoard({ completedGames, onElapsedChange }: { completedGames?: CompletedGame[]; onElapsedChange?: (elapsed: string) => void }) {
   const match = useTableTennisMatch();
   if (!match.state) return null;
-  return <TableTennisBoardContent state={match.state} point={match.point} undo={match.undo} canScore={match.canScore} canUndo={match.canUndo} undoBlockReason={match.undoBlockReason} expedite={match.expedite} completedGames={completedGames} onElapsedChange={onElapsedChange} />;
+  return <TableTennisBoardContent state={match.state} point={match.point} undo={match.undo} canScore={match.canScore} canUndo={match.canUndo} undoBlockReason={match.undoBlockReason} expedite={match.expedite} finalize={match.finalize} canFinalize={match.canFinalize} completedGames={completedGames} onElapsedChange={onElapsedChange} />;
 }
 
-function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBlockReason, expedite, completedGames, onElapsedChange }: TableTennisBoardProps) {
+function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBlockReason, expedite, finalize, canFinalize, completedGames, onElapsedChange }: TableTennisBoardProps) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const isWide = width >= 1000;
@@ -84,7 +86,9 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
   const playerName = (slot: string) => state.players[Number(slot.slice(-1)) - 1] || slot;
   const serverSide = sideForPlayerSlot(state.currentServer, state.matchType);
   const receiverSide = sideForPlayerSlot(state.currentReceiver, state.matchType);
-  const scoringDisabled = !canScore || state.status !== 'LIVE' || state.awaitingNextGame;
+  const matchScoringDisabled = !canScore || state.status !== 'LIVE' || state.awaitingNextGame;
+  const timerRunning = gameClock.startedAt !== null;
+  const scoringDisabled = matchScoringDisabled || !timerRunning || gameClock.ended;
   const activeClockMs = gameClock.elapsedMs + (gameClock.startedAt === null ? 0 : Math.max(0, clockNow - gameClock.startedAt));
   const elapsedSeconds = Math.floor(activeClockMs / 1000);
   const remainingSeconds = Math.max(0, 600 - elapsedSeconds);
@@ -99,16 +103,6 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
       { side: 'SIDE_1' as const, name: playerNamesForSide(state, 'SIDE_1').join(' / '), slot: null },
       { side: 'SIDE_2' as const, name: playerNamesForSide(state, 'SIDE_2').join(' / '), slot: null },
     ];
-
-  useEffect(() => {
-    if (loadedClockKey !== clockKey || state.awaitingNextGame || state.matchWinner || state.status !== 'LIVE' || gameClock.startedAt === null) return;
-    const elapsed = gameClock.elapsedMs + Math.max(0, clockNow - gameClock.startedAt);
-    if (elapsed >= 600_000) {
-      setGameClock((current) => current.startedAt === null ? current : {
-        elapsedMs: current.elapsedMs + Math.max(0, Date.now() - current.startedAt), startedAt: null, ended: true,
-      });
-    }
-  }, [clockKey, clockNow, gameClock.elapsedMs, gameClock.startedAt, loadedClockKey, state.awaitingNextGame, state.matchWinner, state.status]);
 
   useEffect(() => {
     if (state.servingState.expedite_active) expediteRecordedForGame.current = timerKeyForExpedite;
@@ -127,10 +121,15 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
   }, [gameClock.startedAt, state.awaitingNextGame, state.matchWinner]);
 
   const startClock = () => {
-    if (!scoringDisabled && loadedClockKey === clockKey && !gameClock.ended && gameClock.startedAt === null) {
+    if (!matchScoringDisabled && loadedClockKey === clockKey && !gameClock.ended && gameClock.startedAt === null) {
       setClockNow(Date.now());
       setGameClock((current) => ({ ...current, startedAt: Date.now() }));
     }
+  };
+  const stopClock = () => {
+    setGameClock((current) => current.startedAt === null ? current : {
+      elapsedMs: current.elapsedMs + Math.max(0, Date.now() - current.startedAt), startedAt: null, ended: false,
+    });
   };
   const resetClock = () => {
     if (!gameHasPoints && loadedClockKey === clockKey) {
@@ -139,12 +138,6 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
       expediteRecordedForGame.current = null;
     }
   };
-  const endClock = () => {
-    setGameClock((current) => current.startedAt === null ? current : {
-      elapsedMs: current.elapsedMs + Math.max(0, Date.now() - current.startedAt), startedAt: null, ended: true,
-    });
-  };
-
   const scoreValue = (side: Side, gameNumber: number) => {
     const completed = scoreHistory.find((game) => game.game_number === gameNumber);
     if (completed) return side === 'SIDE_1' ? completed.side1_points : completed.side2_points;
@@ -204,14 +197,13 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
             </View>
             <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>10-minute expedite threshold · {timerLabel}</Text>
             <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: tokens.spacing.xs }}>
-              <Button mode="contained" compact disabled={scoringDisabled || loadedClockKey !== clockKey || gameClock.startedAt !== null || gameClock.ended} onPress={startClock}>Start</Button>
-              <Button mode="outlined" compact disabled={gameHasPoints || loadedClockKey !== clockKey || gameClock.startedAt !== null} onPress={resetClock}>Reset</Button>
-              <Button mode="outlined" compact disabled={gameClock.startedAt === null} onPress={endClock}>End</Button>
+              <Button mode="contained" compact disabled={matchScoringDisabled || loadedClockKey !== clockKey || gameClock.ended} onPress={timerRunning ? stopClock : startClock}>{timerRunning ? 'Stop' : 'Start'}</Button>
+              <Button mode="outlined" compact disabled={gameHasPoints || loadedClockKey !== clockKey || timerRunning} onPress={resetClock}>Reset</Button>
+              <Button mode="outlined" compact disabled={!state.matchWinner || !canFinalize} onPress={() => { void finalize(); }}>End</Button>
             </View>
             {remainingSeconds === 0 ? <Text variant="labelSmall" style={{ color: state.points.SIDE_1 + state.points.SIDE_2 < 18 ? theme.colors.error : theme.colors.onSurfaceVariant, textAlign: 'center' }}>
               {state.points.SIDE_1 + state.points.SIDE_2 >= 18 ? '18-point exception applies' : state.servingState.expedite_active ? 'Expedite system active' : 'Expedite threshold reached'}
             </Text> : null}
-            <Text variant="labelSmall" style={{ textAlign: 'center' }}>Server: {playerName(state.currentServer)} · Receiver: {playerName(state.currentReceiver)}</Text>
           </Surface>
         </View>
 
@@ -281,7 +273,7 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
             </Pressable>
           ))}
         </View>
-        <TableTennisEventControls large={isWide} onUndo={() => { void undo(); }} canUndo={canUndo} undoBlockReason={undoBlockReason} />
+        <TableTennisEventControls large={isWide} timerRunning={timerRunning && !gameClock.ended} onUndo={() => { void undo(); }} canUndo={canUndo && timerRunning && !gameClock.ended} undoBlockReason={undoBlockReason} />
         <View style={{ height: 1, backgroundColor: theme.colors.outlineVariant, marginVertical: isWide ? tokens.spacing.sm : tokens.spacing.xs }} />
         <Text variant={isWide ? 'titleMedium' : 'titleSmall'} style={{ fontWeight: '700' }}>Recent events</Text>
         <ScrollView style={{ flex: 1, minHeight: isWide ? 100 : 80 }}>

@@ -10,9 +10,10 @@ type EventAction = 'LET' | 'WARNING' | 'PENALTY' | 'CORRECTION' | 'EXPEDITE' | '
 const ALL_SLOTS: PlayerSlot[] = ['PLAYER1', 'PLAYER2', 'PLAYER3', 'PLAYER4'];
 const allSides: Side[] = ['SIDE_1', 'SIDE_2'];
 
-export default function TableTennisEventControls({ onUndo, canUndo, undoBlockReason, large = false }: { onUndo: () => void; canUndo: boolean; undoBlockReason: string | null; large?: boolean }) {
+export default function TableTennisEventControls({ onUndo, canUndo, undoBlockReason, large = false, timerRunning = true }: { onUndo: () => void; canUndo: boolean; undoBlockReason: string | null; large?: boolean; timerRunning?: boolean }) {
   const theme = useTheme();
   const { state, canScore, letPoint, warning, penalty, correction, expedite } = useTableTennisMatch();
+  const actionsEnabled = canScore && timerRunning;
   const [action, setAction] = useState<EventAction>(null);
   const [slot, setSlot] = useState<PlayerSlot>('PLAYER1');
   const [reason, setReason] = useState('');
@@ -37,7 +38,7 @@ export default function TableTennisEventControls({ onUndo, canUndo, undoBlockRea
   if (!state) return null;
   const close = () => { if (!savingRef.current) { setAction(null); setReason(''); } };
   const run = async (operation: () => Promise<void>) => {
-    if (savingRef.current || !canScore) return;
+    if (savingRef.current || !actionsEnabled) return;
     savingRef.current = true;
     setSaving(true);
     try { await operation(); setAction(null); setReason(''); setSaveError(''); }
@@ -85,16 +86,16 @@ export default function TableTennisEventControls({ onUndo, canUndo, undoBlockRea
   return <View style={{ gap: large ? tokens.spacing.sm : tokens.spacing.xs }}>
     <View style={{ flexDirection: 'row', gap: large ? tokens.spacing.sm : tokens.spacing.xs }}>
       <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canUndo} onPress={onUndo}>Undo</Button>
-      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canScore} onPress={() => { void run(letPoint); }}>LET</Button>
+      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!actionsEnabled} onPress={() => { void run(letPoint); }}>LET</Button>
     </View>
     {undoBlockReason ? <Text variant="bodySmall" style={{ color: theme.colors.error }}>{undoBlockReason}</Text> : null}
     <View style={{ flexDirection: 'row', gap: large ? tokens.spacing.sm : tokens.spacing.xs }}>
-      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canScore} onPress={() => { setSaveError(''); setAction('WARNING'); }}>Warning</Button>
-      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canScore} onPress={() => { setSaveError(''); setAction('PENALTY'); }}>Penalty</Button>
+      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!actionsEnabled} onPress={() => { setSaveError(''); setAction('WARNING'); }}>Warning</Button>
+      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!actionsEnabled} onPress={() => { setSaveError(''); setAction('PENALTY'); }}>Penalty</Button>
     </View>
-    <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canScore} onPress={() => { setSaveError(''); setAction('CORRECTION'); }}>Order correction</Button>
+    <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!actionsEnabled} onPress={() => { setSaveError(''); setAction('CORRECTION'); }}>Order correction</Button>
     <View style={{ flexDirection: 'row', gap: large ? tokens.spacing.sm : tokens.spacing.xs }}>
-      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canScore || state.servingState.expedite_active} onPress={() => { setSaveError(''); setAction('EXPEDITE'); }}>Expedite</Button>
+      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!actionsEnabled || state.servingState.expedite_active} onPress={() => { setSaveError(''); setAction('EXPEDITE'); }}>Expedite</Button>
       <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="text" onPress={() => setAction('HISTORY')}>All events ({state.events.length})</Button>
     </View>
     {saveError && action === null ? <Text style={{ width: '100%', textAlign: 'center', color: theme.colors.error }}>{saveError}</Text> : null}
@@ -127,10 +128,10 @@ export default function TableTennisEventControls({ onUndo, canUndo, undoBlockRea
       </ScrollView></Dialog.ScrollArea>
       {action !== 'HISTORY' && <Dialog.Actions>
         <Button disabled={saving} onPress={close}>Cancel</Button>
-        {action === 'LET' && <Button loading={saving} disabled={saving || !canScore} onPress={() => { void run(letPoint); }}>Record let</Button>}
-        {(action === 'WARNING' || action === 'PENALTY') && <Button loading={saving} disabled={saving || !canScore || !reason.trim()} onPress={() => { void submitWarning(); }}>Save event</Button>}
-        {action === 'CORRECTION' && <Button loading={saving} disabled={saving || !canScore} onPress={() => { void submitCorrection(); }}>Save correction</Button>}
-        {action === 'EXPEDITE' && <Button loading={saving} disabled={saving || !canScore} onPress={() => { void run(() => expedite(expediteReason)); }}>Activate</Button>}
+        {action === 'LET' && <Button loading={saving} disabled={saving || !actionsEnabled} onPress={() => { void run(letPoint); }}>Record let</Button>}
+        {(action === 'WARNING' || action === 'PENALTY') && <Button loading={saving} disabled={saving || !actionsEnabled || !reason.trim()} onPress={() => { void submitWarning(); }}>Save event</Button>}
+        {action === 'CORRECTION' && <Button loading={saving} disabled={saving || !actionsEnabled} onPress={() => { void submitCorrection(); }}>Save correction</Button>}
+        {action === 'EXPEDITE' && <Button loading={saving} disabled={saving || !actionsEnabled} onPress={() => { void run(() => expedite(expediteReason)); }}>Activate</Button>}
       </Dialog.Actions>}
       {action === 'HISTORY' && <Dialog.Actions><Button onPress={close}>Close</Button></Dialog.Actions>}
     </Dialog></Portal>
