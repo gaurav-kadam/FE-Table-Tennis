@@ -264,23 +264,23 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
           <Text variant={isWide ? 'bodyMedium' : 'bodySmall'} style={{ color: theme.colors.onSurfaceVariant, marginTop: tokens.spacing.xs }}>{state.matchType} · {state.status} · Best of {state.bestOf}</Text>
         </View>
         <Text variant={isWide ? 'titleMedium' : 'titleSmall'} style={{ fontWeight: '700' }}>Score a Point</Text>
-        {(['SIDE_1', 'SIDE_2'] as const).map((side) => (
-          <Pressable
-            key={`award-${side}`}
-            accessibilityRole="button"
-            accessibilityLabel={`Award one point to ${playerNamesForSide(state, side).join(' and ')}`}
-            accessibilityState={{ disabled: scoringDisabled }}
-            disabled={scoringDisabled}
-            onPress={() => { void point(side); }}
-            style={{ minHeight: isWide ? 68 : 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.spacing.sm, paddingHorizontal: isWide ? tokens.spacing.md : tokens.spacing.sm, paddingVertical: isWide ? tokens.spacing.sm : tokens.spacing.xs, borderRadius: tokens.radius.md, backgroundColor: side === 'SIDE_1' ? theme.colors.primary : theme.colors.tertiary, opacity: scoringDisabled ? 0.55 : 1 }}
-          >
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text variant={isWide ? 'titleMedium' : 'titleSmall'} numberOfLines={2} style={{ color: side === 'SIDE_1' ? theme.colors.onPrimary : theme.colors.onTertiary, fontWeight: '800' }}>{playerNamesForSide(state, side).join(' / ')}</Text>
-              <Text variant={isWide ? 'labelMedium' : 'labelSmall'} style={{ color: side === 'SIDE_1' ? theme.colors.onPrimary : theme.colors.onTertiary }}>{side === 'SIDE_1' ? 'Left side' : 'Right side'}</Text>
-            </View>
-            <View style={{ minWidth: isWide ? 58 : 48, minHeight: isWide ? 52 : 42, alignItems: 'center', justifyContent: 'center', borderRadius: tokens.radius.xs, backgroundColor: 'rgba(0,0,0,0.18)' }}><Text variant={isWide ? 'headlineSmall' : 'titleLarge'} style={{ color: '#FFFFFF', fontWeight: '800' }}>+1</Text></View>
-          </Pressable>
-        ))}
+        <View style={{ flexDirection: 'row', gap: tokens.spacing.sm }}>
+          {(['SIDE_1', 'SIDE_2'] as const).map((side) => (
+            <Pressable
+              key={`award-${side}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Award one point to ${playerNamesForSide(state, side).join(' and ')}. Current score ${state.points[side]}`}
+              accessibilityState={{ disabled: scoringDisabled }}
+              disabled={scoringDisabled}
+              onPress={() => { void point(side); }}
+              style={{ flex: 1, minWidth: 0, minHeight: isWide ? 64 : 54, alignItems: 'center', justifyContent: 'center', paddingHorizontal: tokens.spacing.xs, paddingVertical: isWide ? tokens.spacing.sm : tokens.spacing.xs, borderRadius: tokens.radius.md, backgroundColor: side === 'SIDE_1' ? theme.colors.primary : theme.colors.tertiary, opacity: scoringDisabled ? 0.55 : 1 }}
+            >
+              <Text variant={isWide ? 'titleMedium' : 'titleSmall'} numberOfLines={1} style={{ color: side === 'SIDE_1' ? theme.colors.onPrimary : theme.colors.onTertiary, fontWeight: '800' }}>
+                {side.replace('_', ' ')} · {state.points[side]}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
         <TableTennisEventControls large={isWide} onUndo={() => { void undo(); }} canUndo={canUndo} undoBlockReason={undoBlockReason} />
         <View style={{ height: 1, backgroundColor: theme.colors.outlineVariant, marginVertical: isWide ? tokens.spacing.sm : tokens.spacing.xs }} />
         <Text variant={isWide ? 'titleMedium' : 'titleSmall'} style={{ fontWeight: '700' }}>Recent events</Text>
