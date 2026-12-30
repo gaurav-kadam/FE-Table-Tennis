@@ -10,7 +10,7 @@ type EventAction = 'LET' | 'WARNING' | 'PENALTY' | 'CORRECTION' | 'EXPEDITE' | '
 const ALL_SLOTS: PlayerSlot[] = ['PLAYER1', 'PLAYER2', 'PLAYER3', 'PLAYER4'];
 const allSides: Side[] = ['SIDE_1', 'SIDE_2'];
 
-export default function TableTennisEventControls({ onUndo, canUndo, undoBlockReason }: { onUndo: () => void; canUndo: boolean; undoBlockReason: string | null }) {
+export default function TableTennisEventControls({ onUndo, canUndo, undoBlockReason, large = false }: { onUndo: () => void; canUndo: boolean; undoBlockReason: string | null; large?: boolean }) {
   const theme = useTheme();
   const { state, canScore, letPoint, warning, penalty, correction, expedite } = useTableTennisMatch();
   const [action, setAction] = useState<EventAction>(null);
@@ -51,7 +51,9 @@ export default function TableTennisEventControls({ onUndo, canUndo, undoBlockRea
   const chooseExpectedServer = (next: PlayerSlot) => { setExpectedServer(next); if (sideOf(expectedReceiver) === sideOf(next)) setExpectedReceiver(oppositeSideSlots(next)[0] ?? 'PLAYER2'); };
   const chooseActualServer = (next: PlayerSlot) => { setActualServer(next); if (sideOf(actualReceiver) === sideOf(next)) setActualReceiver(oppositeSideSlots(next)[0] ?? 'PLAYER2'); };
   const endButton = (label: string, side: Side, values: Record<Side, End>, setter: (next: Record<Side, End>) => void) => <Button mode="outlined" compact onPress={() => { const selected: End = values[side] === 'END_A' ? 'END_B' : 'END_A'; const other: End = selected === 'END_A' ? 'END_B' : 'END_A'; setter(side === 'SIDE_1' ? { SIDE_1: selected, SIDE_2: other } : { SIDE_1: other, SIDE_2: selected }); }}>{label} {side.replace('_', ' ')}: {values[side].replace('END_', '')}</Button>;
-  const buttonStyle = { flexGrow: 1, minWidth: 120 };
+  const buttonStyle = { flexGrow: 1, minWidth: large ? 135 : 120 };
+  const buttonContentStyle = large ? { minHeight: 44 } : undefined;
+  const buttonLabelStyle = large ? { fontSize: 15, fontWeight: '700' as const } : undefined;
   const playerName = (player: PlayerSlot) => state.players[Number(player.slice(-1)) - 1] || player;
   const penaltyAwardedSide = sideForPlayerSlot(slot, state.matchType) === 'SIDE_1' ? 'SIDE_2' : 'SIDE_1';
   const eventDescription = (event: (typeof state.events)[number]) => {
@@ -80,20 +82,20 @@ export default function TableTennisEventControls({ onUndo, canUndo, undoBlockRea
     ? correction({ correction_type: kind, expected_ends: expectedEnds, actual_ends: actualEnds })
     : correction({ correction_type: kind, expected_server: expectedServer, actual_server: actualServer, expected_receiver: expectedReceiver, actual_receiver: actualReceiver }));
 
-  return <View style={{ gap: tokens.spacing.xs }}>
-    <View style={{ flexDirection: 'row', gap: tokens.spacing.xs }}>
-      <Button style={buttonStyle} mode="outlined" disabled={!canUndo} onPress={onUndo}>Undo</Button>
-      <Button style={buttonStyle} mode="outlined" disabled={!canScore} onPress={() => { void run(letPoint); }}>LET</Button>
+  return <View style={{ gap: large ? tokens.spacing.sm : tokens.spacing.xs }}>
+    <View style={{ flexDirection: 'row', gap: large ? tokens.spacing.sm : tokens.spacing.xs }}>
+      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canUndo} onPress={onUndo}>Undo</Button>
+      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canScore} onPress={() => { void run(letPoint); }}>LET</Button>
     </View>
     {undoBlockReason ? <Text variant="bodySmall" style={{ color: theme.colors.error }}>{undoBlockReason}</Text> : null}
-    <View style={{ flexDirection: 'row', gap: tokens.spacing.xs }}>
-      <Button style={buttonStyle} mode="outlined" disabled={!canScore} onPress={() => { setSaveError(''); setAction('WARNING'); }}>Warning</Button>
-      <Button style={buttonStyle} mode="outlined" disabled={!canScore} onPress={() => { setSaveError(''); setAction('PENALTY'); }}>Penalty</Button>
+    <View style={{ flexDirection: 'row', gap: large ? tokens.spacing.sm : tokens.spacing.xs }}>
+      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canScore} onPress={() => { setSaveError(''); setAction('WARNING'); }}>Warning</Button>
+      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canScore} onPress={() => { setSaveError(''); setAction('PENALTY'); }}>Penalty</Button>
     </View>
-    <Button style={buttonStyle} mode="outlined" disabled={!canScore} onPress={() => { setSaveError(''); setAction('CORRECTION'); }}>Order correction</Button>
-    <View style={{ flexDirection: 'row', gap: tokens.spacing.xs }}>
-      <Button style={buttonStyle} mode="outlined" disabled={!canScore || state.servingState.expedite_active} onPress={() => { setSaveError(''); setAction('EXPEDITE'); }}>Expedite</Button>
-      <Button style={buttonStyle} mode="text" onPress={() => setAction('HISTORY')}>All events ({state.events.length})</Button>
+    <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canScore} onPress={() => { setSaveError(''); setAction('CORRECTION'); }}>Order correction</Button>
+    <View style={{ flexDirection: 'row', gap: large ? tokens.spacing.sm : tokens.spacing.xs }}>
+      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="outlined" disabled={!canScore || state.servingState.expedite_active} onPress={() => { setSaveError(''); setAction('EXPEDITE'); }}>Expedite</Button>
+      <Button style={buttonStyle} contentStyle={buttonContentStyle} labelStyle={buttonLabelStyle} mode="text" onPress={() => setAction('HISTORY')}>All events ({state.events.length})</Button>
     </View>
     {saveError && action === null ? <Text style={{ width: '100%', textAlign: 'center', color: theme.colors.error }}>{saveError}</Text> : null}
 

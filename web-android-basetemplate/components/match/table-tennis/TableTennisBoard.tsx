@@ -31,6 +31,7 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const isWide = width >= 1000;
+  const actionPanelWidth = isWide ? Math.min(420, Math.max(340, Math.round(width * 0.22))) : undefined;
   const [clockNow, setClockNow] = useState(Date.now());
   const [gameClock, setGameClock] = useState<{ elapsedMs: number; startedAt: number | null; ended: boolean }>({ elapsedMs: 0, startedAt: null, ended: false });
   const [loadedClockKey, setLoadedClockKey] = useState<string | null>(null);
@@ -246,13 +247,23 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
         </View>
       </View>
 
-      <Surface elevation={1} style={{ flex: isWide ? 0 : 1, width: isWide ? 310 : undefined, minWidth: isWide ? 290 : undefined, padding: tokens.spacing.md, borderRadius: tokens.radius.lg, backgroundColor: theme.colors.surface, gap: tokens.spacing.sm }}>
+      <Surface elevation={1} style={{
+        flex: isWide ? 0 : 1,
+        width: actionPanelWidth,
+        minWidth: isWide ? 340 : undefined,
+        minHeight: isWide ? Math.max(350, height - 370) : undefined,
+        alignSelf: isWide ? 'stretch' : undefined,
+        padding: isWide ? tokens.spacing.lg : tokens.spacing.md,
+        borderRadius: tokens.radius.lg,
+        backgroundColor: theme.colors.surface,
+        gap: isWide ? tokens.spacing.md : tokens.spacing.sm,
+      }}>
         <View>
-          <Text variant="titleMedium" style={{ color: theme.colors.onPrimary, backgroundColor: theme.colors.primary, textAlign: 'center', padding: tokens.spacing.sm, borderRadius: tokens.radius.xs, fontWeight: '800' }}>Action Console</Text>
-          <Text variant="titleSmall" style={{ fontWeight: '700', marginTop: tokens.spacing.sm }}>{playerNamesForSide(state, 'SIDE_1').join(' / ')} vs {playerNamesForSide(state, 'SIDE_2').join(' / ')}</Text>
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: tokens.spacing.xs }}>{state.matchType} · {state.status} · Best of {state.bestOf}</Text>
+          <Text variant={isWide ? 'titleLarge' : 'titleMedium'} style={{ color: theme.colors.onPrimary, backgroundColor: theme.colors.primary, textAlign: 'center', padding: isWide ? tokens.spacing.md : tokens.spacing.sm, borderRadius: tokens.radius.xs, fontWeight: '800' }}>Action Console</Text>
+          <Text variant={isWide ? 'titleMedium' : 'titleSmall'} style={{ fontWeight: '700', marginTop: isWide ? tokens.spacing.md : tokens.spacing.sm }}>{playerNamesForSide(state, 'SIDE_1').join(' / ')} vs {playerNamesForSide(state, 'SIDE_2').join(' / ')}</Text>
+          <Text variant={isWide ? 'bodyMedium' : 'bodySmall'} style={{ color: theme.colors.onSurfaceVariant, marginTop: tokens.spacing.xs }}>{state.matchType} · {state.status} · Best of {state.bestOf}</Text>
         </View>
-        <Text variant="titleSmall" style={{ fontWeight: '700' }}>Score a Point</Text>
+        <Text variant={isWide ? 'titleMedium' : 'titleSmall'} style={{ fontWeight: '700' }}>Score a Point</Text>
         {(['SIDE_1', 'SIDE_2'] as const).map((side) => (
           <Pressable
             key={`award-${side}`}
@@ -261,25 +272,25 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
             accessibilityState={{ disabled: scoringDisabled }}
             disabled={scoringDisabled}
             onPress={() => { void point(side); }}
-            style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.spacing.xs, paddingHorizontal: tokens.spacing.sm, paddingVertical: tokens.spacing.xs, borderRadius: tokens.radius.md, backgroundColor: side === 'SIDE_1' ? theme.colors.primary : theme.colors.tertiary, opacity: scoringDisabled ? 0.55 : 1 }}
+            style={{ minHeight: isWide ? 68 : 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.spacing.sm, paddingHorizontal: isWide ? tokens.spacing.md : tokens.spacing.sm, paddingVertical: isWide ? tokens.spacing.sm : tokens.spacing.xs, borderRadius: tokens.radius.md, backgroundColor: side === 'SIDE_1' ? theme.colors.primary : theme.colors.tertiary, opacity: scoringDisabled ? 0.55 : 1 }}
           >
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text variant="titleSmall" numberOfLines={1} style={{ color: side === 'SIDE_1' ? theme.colors.onPrimary : theme.colors.onTertiary, fontWeight: '800' }}>{playerNamesForSide(state, side).join(' / ')}</Text>
-              <Text variant="labelSmall" style={{ color: side === 'SIDE_1' ? theme.colors.onPrimary : theme.colors.onTertiary }}>{side === 'SIDE_1' ? 'Left side' : 'Right side'}</Text>
+              <Text variant={isWide ? 'titleMedium' : 'titleSmall'} numberOfLines={2} style={{ color: side === 'SIDE_1' ? theme.colors.onPrimary : theme.colors.onTertiary, fontWeight: '800' }}>{playerNamesForSide(state, side).join(' / ')}</Text>
+              <Text variant={isWide ? 'labelMedium' : 'labelSmall'} style={{ color: side === 'SIDE_1' ? theme.colors.onPrimary : theme.colors.onTertiary }}>{side === 'SIDE_1' ? 'Left side' : 'Right side'}</Text>
             </View>
-            <View style={{ minWidth: 48, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: tokens.radius.xs, backgroundColor: 'rgba(0,0,0,0.18)' }}><Text variant="titleLarge" style={{ color: '#FFFFFF', fontWeight: '800' }}>+1</Text></View>
+            <View style={{ minWidth: isWide ? 58 : 48, minHeight: isWide ? 52 : 42, alignItems: 'center', justifyContent: 'center', borderRadius: tokens.radius.xs, backgroundColor: 'rgba(0,0,0,0.18)' }}><Text variant={isWide ? 'headlineSmall' : 'titleLarge'} style={{ color: '#FFFFFF', fontWeight: '800' }}>+1</Text></View>
           </Pressable>
         ))}
-        <TableTennisEventControls onUndo={() => { void undo(); }} canUndo={canUndo} undoBlockReason={undoBlockReason} />
-        <View style={{ height: 1, backgroundColor: theme.colors.outlineVariant, marginVertical: tokens.spacing.xs }} />
-        <Text variant="titleSmall" style={{ fontWeight: '700' }}>Recent events</Text>
-        <ScrollView style={{ flex: 1, minHeight: 80 }}>
+        <TableTennisEventControls large={isWide} onUndo={() => { void undo(); }} canUndo={canUndo} undoBlockReason={undoBlockReason} />
+        <View style={{ height: 1, backgroundColor: theme.colors.outlineVariant, marginVertical: isWide ? tokens.spacing.sm : tokens.spacing.xs }} />
+        <Text variant={isWide ? 'titleMedium' : 'titleSmall'} style={{ fontWeight: '700' }}>Recent events</Text>
+        <ScrollView style={{ flex: 1, minHeight: isWide ? 100 : 80 }}>
           {state.events.length ? state.events.slice(-12).reverse().map((event) => (
-            <View key={event.local_id} style={{ paddingVertical: tokens.spacing.xs, borderBottomWidth: 1, borderBottomColor: theme.colors.outlineVariant }}>
-              <Text variant="labelMedium" style={{ fontWeight: '700' }}>{event.payload.elapsed_seconds === undefined ? '' : `${String(Math.floor(event.payload.elapsed_seconds / 60)).padStart(2, '0')}:${String(event.payload.elapsed_seconds % 60).padStart(2, '0')}  `}#{event.payload.event_number} · {event.payload.event_type}</Text>
-              <Text variant="bodySmall">{eventLabel(event)} · Game {event.payload.game_number ?? state.currentGame}</Text>
+            <View key={event.local_id} style={{ paddingVertical: isWide ? tokens.spacing.sm : tokens.spacing.xs, borderBottomWidth: 1, borderBottomColor: theme.colors.outlineVariant }}>
+              <Text variant={isWide ? 'bodyMedium' : 'labelMedium'} style={{ fontWeight: '700' }}>{event.payload.elapsed_seconds === undefined ? '' : `${String(Math.floor(event.payload.elapsed_seconds / 60)).padStart(2, '0')}:${String(event.payload.elapsed_seconds % 60).padStart(2, '0')}  `}#{event.payload.event_number} · {event.payload.event_type}</Text>
+              <Text variant={isWide ? 'bodyMedium' : 'bodySmall'}>{eventLabel(event)} · Game {event.payload.game_number ?? state.currentGame}</Text>
             </View>
-          )) : <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>No events recorded yet.</Text>}
+          )) : <Text variant={isWide ? 'bodyMedium' : 'bodySmall'} style={{ color: theme.colors.onSurfaceVariant }}>No events recorded yet.</Text>}
         </ScrollView>
       </Surface>
     </View>
