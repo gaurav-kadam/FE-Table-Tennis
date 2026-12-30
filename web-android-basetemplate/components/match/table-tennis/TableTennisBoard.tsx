@@ -213,22 +213,18 @@ function TableTennisBoardContent({ state, point, undo, canScore, canUndo, undoBl
               <Text variant="titleMedium" style={{ fontWeight: '700' }}>Table Tennis table</Text>
               <Text variant="labelLarge" style={{ color: theme.colors.primary, fontWeight: '700' }}>{state.matchType} · Game {state.currentGame} of {state.bestOf}</Text>
             </View>
-            <View style={{ flex: 1, minHeight: isWide ? 300 : 260, justifyContent: 'center', padding: tokens.spacing.xs }}>
-              <View style={{ flex: 1, minHeight: isWide ? 300 : 260, flexDirection: 'row', overflow: 'hidden', borderRadius: tokens.radius.xs, borderWidth: 5, borderColor: '#F8FAFC', backgroundColor: '#064CCB', elevation: 4 }}>
-                <View style={{ flex: 1, borderRightWidth: 2, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', padding: tokens.spacing.sm }}>
-                  <Text variant="headlineSmall" style={{ color: '#FFFFFF', fontWeight: '800', textAlign: 'center' }}>{playerNamesForSide(state, 'SIDE_1').join(' / ')}</Text>
-                  <Text variant="labelLarge" style={{ color: '#D9E8FF', marginTop: tokens.spacing.xs }}>LEFT SIDE</Text>
-                  {serverSide === 'SIDE_1' ? <Text variant="labelSmall" style={{ color: '#E0F2FE', marginTop: tokens.spacing.xs }}>Serving · {playerName(state.currentServer)}</Text> : null}
-                  {receiverSide === 'SIDE_1' ? <Text variant="labelSmall" style={{ color: '#E0F2FE', marginTop: tokens.spacing.xs }}>Receiving · {playerName(state.currentReceiver)}</Text> : null}
+            <View style={{ flex: 1, minHeight: isWide ? Math.max(350, height - 370) : 260, justifyContent: 'center', alignItems: 'stretch', padding: tokens.spacing.xs, overflow: 'visible' }}>
+              <View style={{ flex: 1, width: '100%', minHeight: isWide ? 300 : 260, flexDirection: 'row', overflow: 'hidden', borderRadius: tokens.radius.xs, borderWidth: 5, borderColor: '#E2E8F0', backgroundColor: '#2D6798', elevation: 4, position: 'relative' }}>
+                <View style={{ flex: 1, backgroundColor: '#2D6798' }} />
+                <View style={{ flex: 1, backgroundColor: '#2D6798' }} />
+                <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 2, backgroundColor: 'rgba(255,255,255,0.92)' }} />
+              </View>
+              <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: tokens.spacing.xs, bottom: tokens.spacing.xs, width: 12, marginLeft: -6, alignItems: 'center', justifyContent: 'space-between' }}>
+                <View style={{ zIndex: 1, width: 12, height: 12, borderWidth: 1, borderColor: '#334155', borderRadius: 2, backgroundColor: '#F8FAFC', elevation: 5 }} />
+                <View style={{ position: 'absolute', top: 10, bottom: 10, width: 8, borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#64748B', backgroundColor: '#E2E8F0', elevation: 5, justifyContent: 'space-evenly', alignItems: 'center' }}>
+                  {Array.from({ length: 24 }, (_, index) => <View key={`net-mesh-${index}`} style={{ width: 6, height: 1, backgroundColor: '#64748B' }} />)}
                 </View>
-                <View style={{ width: 4, backgroundColor: '#F8FAFC', elevation: 5 }} />
-                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: tokens.spacing.sm }}>
-                  <Text variant="headlineSmall" style={{ color: '#FFFFFF', fontWeight: '800', textAlign: 'center' }}>{playerNamesForSide(state, 'SIDE_2').join(' / ')}</Text>
-                  <Text variant="labelLarge" style={{ color: '#D9E8FF', marginTop: tokens.spacing.xs }}>RIGHT SIDE</Text>
-                  {serverSide === 'SIDE_2' ? <Text variant="labelSmall" style={{ color: '#E0F2FE', marginTop: tokens.spacing.xs }}>Serving · {playerName(state.currentServer)}</Text> : null}
-                  {receiverSide === 'SIDE_2' ? <Text variant="labelSmall" style={{ color: '#E0F2FE', marginTop: tokens.spacing.xs }}>Receiving · {playerName(state.currentReceiver)}</Text> : null}
-                </View>
-                {state.matchType === 'DOUBLES' ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 1, backgroundColor: 'rgba(255,255,255,0.8)' }} /> : null}
+                <View style={{ zIndex: 1, width: 12, height: 12, borderWidth: 1, borderColor: '#334155', borderRadius: 2, backgroundColor: '#F8FAFC', elevation: 5 }} />
               </View>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: tokens.spacing.xs }}>
